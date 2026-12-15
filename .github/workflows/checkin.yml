@@ -1,0 +1,37 @@
+name: WorkBuddy 每日签到
+
+on:
+  schedule:
+    # GitHub Actions 的 cron 是 UTC 时间，北京时间 = UTC+8
+    - cron: '0 0 * * *'    # 北京时间 08:00
+    - cron: '20 0 * * *'   # 北京时间 08:20 兜底（接口幂等，已签到会自动跳过）
+  workflow_dispatch:        # 支持在 Actions 页面手动触发测试
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workbuddy-checkin
+  cancel-in-progress: false
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 领取每日积分
+        env:
+          WB_ACCESS_TOKEN: ${{ secrets.WB_ACCESS_TOKEN }}
+          WB_COOKIE: ${{ secrets.WB_COOKIE }}
+          WB_USER_ID: ${{ secrets.WB_USER_ID }}
+          WB_REFRESH_TOKEN: ${{ secrets.WB_REFRESH_TOKEN }}
+          WB_BASE: ${{ vars.WB_BASE }}
+          WB_USER_AGENT: ${{ vars.WB_USER_AGENT }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+        run: node checkin.mjs
