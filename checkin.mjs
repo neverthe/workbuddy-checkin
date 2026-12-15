@@ -133,7 +133,7 @@ async function main() {
 
   const expiry = cookieExpiry();
   if (expiry) {
-    const msg = `Cookie 预计有效期至 ${expiry.expiresAt.toISOString()}（剩余 ${expiry.hoursLeft.toFixed(1)} 天）`;
+    const msg = `Cookie 预计有效期至 ${expiry.expiresAt.toISOString()}（剩余 ${(expiry.hoursLeft / 24).toFixed(1)} 天）`;
     log(`⚠️ ${msg}`);
     if (expiry.hoursLeft <= 48) {
       console.log(`::warning::${msg}，请重新登录后复制整条 Cookie 更新 GitHub Secret WB_COOKIE`);
