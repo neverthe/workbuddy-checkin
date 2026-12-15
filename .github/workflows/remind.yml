@@ -1,0 +1,28 @@
+name: WorkBuddy Cookie 周更提醒
+
+on:
+  schedule:
+    # 每周一 10:00 北京时间 = UTC 周一 02:00
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 创建 Cookie 更新提醒 Issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WB_COOKIE: ${{ secrets.WB_COOKIE }}
+        run: node remind.mjs
