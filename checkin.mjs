@@ -75,6 +75,17 @@ function summary(r) {
   return `HTTP ${r.status} ${r.text.slice(0, 400)}`;
 }
 
+function cookieExpiry() {
+  if (!COOKIE) return null;
+  // session=<id>|<unixSeconds>|<sig>
+  const m = COOKIE.match(/(?:^|;\s*)session=([^;]+)/);
+  if (!m) return null;
+  const parts = m[1].split('|');
+  const ts = Number(parts[1]);
+  if (parts.length < 2 || !Number.isFinite(ts) || ts <= 0) return null;
+  return { expiresAt: new Date(ts * 1000), hoursLeft: (ts * 1000 - Date.now()) / 3600000 };
+}
+
 function authErrorHint() {
   return ACCESS_TOKEN
     ? '登录态已失效：请重新获取 WB_ACCESS_TOKEN 并更新 GitHub Secrets'
@@ -119,6 +130,19 @@ async function main() {
     throw new Error('缺少 WB_ACCESS_TOKEN（或 WB_COOKIE）环境变量，请在 GitHub Secrets 中配置');
   }
   log(`目标站点: ${BASE} | 认证方式: ${ACCESS_TOKEN ? 'Bearer token' : 'Cookie'}${USER_ID ? ' + uid' : ''}`);
+
+  const expiry = cookieExpiry();
+  if (expiry) {
+    const msg = `Cookie 预计有效期至 ${expiry.expiresAt.toISOString()}（剩余 ${expiry.hoursLeft.toFixed(1)} 天）`;
+    log(`⚠️ ${msg}`);
+    if (expiry.hoursLeft <= 48) {
+      console.log(`::warning::${msg}，请重新登录后复制整条 Cookie 更新 GitHub Secret WB_COOKIE`);
+      await notify(
+        'WorkBuddy Cookie 即将过期',
+        `${msg}\n请重新登录 www.workbuddy.cn 后从 DevTools 复制整条 Cookie 更新 GitHub Secret WB_COOKIE`,
+      );
+    }
+  }
 
   let token = ACCESS_TOKEN;
 
