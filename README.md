@@ -85,7 +85,7 @@ trigger-hidden.vbs                隐藏窗口启动 trigger-local.ps1（无弹�
 - **为什么要错峰 + 两条**：GitHub Actions 的 `schedule` 在整点/半点（如 UTC 02:30）属于高峰，可能延迟甚至丢弃触发；分钟错开到 `:17` / `:43` 并加第二条兜底可以提高命中率（2026-12-16 实测 10:30 那次定时被丢弃，未产生任何 run）
 - **提醒**：每周一 UTC 02:00（北京时间 10:00）创建提醒 Issue，自动关闭上周的旧提醒 Issue；Issue assign + @你，GitHub 会向账号主邮箱发邮件
 - **免费额度**：私有仓库 Actions 免费 2000 分钟/月，本方案约 1350–1400 分钟/月；公开仓库不限分钟数。Secrets 在公开仓库里同样是加密存储、日志自动脱敏，不会泄露
-- **本机兜底触发（重要）**：GitHub Actions 的 `schedule` 实测不可靠（2026-12-16 / 12-17 连续两天两条 cron 都没触发、无任何 `event=schedule` 的 run），因此本机加了 Windows 计划任务 **`WorkBuddy 签到触发`** 兜底：每天 **10:05 / 11:20 / 12:35** 运行 `trigger-hidden.vbs`（隐藏窗口无弹窗）→ `trigger-local.ps1` 用本机已登录的 `gh` CLI 执行 `gh workflow run checkin.yml`（走代理 127.0.0.1:7897）→ GitHub 侧立即执行签到（dispatch 不随机等待）。日志追加在 `trigger.log`；仅在开机登录时运行。**注意：`gh` 需保持登录且代理开着**，否则当天触发失败，可手动 `gh workflow run checkin.yml --repo neverthe/workbuddy-checkin` 补签
+- **本机兜底触发（重要）**：GitHub Actions 的 `schedule` 实测不可靠（2026-12-16 / 12-17 连续两天两条 cron 都没触发、无任何 `event=schedule` 的 run），因此本机加了 Windows 计划任务 **`WorkBuddy 签到触发`** 兜底：每天 **10:05 / 11:20 / 12:35** 运行 `trigger-hidden.vbs`（隐藏窗口无弹窗）→ `trigger-local.ps1` 用本机已登录的 `gh` CLI 执行 `gh workflow run checkin.yml` → GitHub 侧立即执行签到（dispatch 不随机等待）。**网络不需要开代理**：脚本先直连（实测 api.github.com 可直连成功），直连失败才自动回退到本地代理 127.0.0.1:7897。日志追加在 `trigger.log`；仅在开机登录时运行。**注意：`gh` 需保持登录**，否则当天触发失败，可手动 `gh workflow run checkin.yml --repo neverthe/workbuddy-checkin` 补签
 
 ## 本地测试
 
